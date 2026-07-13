@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Section Sched — Course Schedule Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F1F3EF;
+    --panel:#FFFFFF;
+    --ink:#14171A;
+    --ink-soft:#5B6360;
+    --line:#D7DBD3;
+    --line-strong:#B7BDB2;
+    --accent:#1F4B3F;
+    --accent-soft:#E4ECE7;
+    --danger:#A6342B;
+    --danger-soft:#F6E8E6;
+    --mono:'IBM Plex Mono', ui-monospace, monospace;
+    --sans:'IBM Plex Sans', system-ui, sans-serif;
+    --radius:6px;
+    --course-1:#2F6F4E;
+    --course-2:#2B5F8A;
+    --course-3:#A6433A;
+    --course-4:#7A5C99;
+    --course-5:#B8863F;
+    --course-6:#3E7C7C;
+    --course-7:#8A4B6B;
+    --course-8:#55677D;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:14px; line-height:1.45;
+  }
+  .app{max-width:1280px; margin:0 auto; padding:28px 20px 60px;}
+  header.top{margin-bottom:22px;}
+  header.top .eyebrow{
+    font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-soft); margin-bottom:4px;
+  }
+  header.top h1{
+    font-family:var(--mono); font-weight:700; font-size:26px; margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  header.top p{margin:0; color:var(--ink-soft); max-width:640px;}
+
+  .layout{display:grid; grid-template-columns:380px 1fr; gap:20px; align-items:start;}
+  @media (max-width:900px){ .layout{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px;
+  }
+  .panel h2{
+    font-family:var(--mono); font-size:13px; text-transform:uppercase; letter-spacing:.08em;
+    margin:0 0 12px; color:var(--ink-soft); display:flex; align-items:center; justify-content:space-between;
+  }
+
+  /* ---- Builder ---- */
+  #builder{position:sticky; top:20px;}
+  .course-card{
+    border:1px solid var(--line); border-radius:var(--radius); margin-bottom:12px; overflow:hidden;
+  }
+  .course-card-head{
+    display:flex; align-items:center; gap:8px; padding:9px 10px; background:#FAFBF9;
+    border-bottom:1px solid var(--line);
+  }
+  .course-color-dot{width:10px; height:10px; border-radius:50%; flex:0 0 auto;}
+  .course-name{
+    flex:1; border:none; background:transparent; font-family:var(--mono); font-weight:600;
+    font-size:14px; color:var(--ink); padding:4px 2px; min-width:0;
+  }
+  .course-name:focus{outline:none; background:var(--accent-soft); border-radius:4px;}
+  .icon-btn{
+    border:1px solid var(--line); background:#fff; color:var(--ink-soft); border-radius:4px;
+    width:24px; height:24px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size:14px; line-height:1; flex:0 0 auto;
+  }
+  .icon-btn:hover{background:var(--danger-soft); color:var(--danger); border-color:var(--danger);}
+  .section-row{border-bottom:1px dashed var(--line); padding:9px 10px;}
+  .section-row:last-of-type{border-bottom:none;}
+  .section-row-head{display:flex; align-items:center; gap:6px; margin-bottom:6px;}
+  .section-label{
+    flex:1; border:1px solid var(--line); border-radius:4px; padding:4px 6px;
+    font-family:var(--mono); font-size:12.5px; min-width:0;
+  }
+  .block-row{display:flex; gap:5px; align-items:center; margin-bottom:5px;}
+  .block-row select, .block-row input[type=time]{
+    border:1px solid var(--line); border-radius:4px; padding:3px 4px; font-family:var(--mono);
+    font-size:12px; background:#fff; color:var(--ink);
+  }
+  .block-row select{flex:0 0 62px;}
+  .block-row input[type=time]{flex:1; min-width:0;}
+  .small-btn{
+    border:1px dashed var(--line-strong); background:#fff; color:var(--ink-soft);
+    border-radius:4px; padding:4px 8px; font-size:11.5px; cursor:pointer; font-family:var(--sans);
+  }
+  .small-btn:hover{border-color:var(--accent); color:var(--accent);}
+  .section-actions{display:flex; gap:6px; margin-top:2px;}
+  .course-card-foot{padding:8px 10px;}
+  #addCourseBtn{
+    width:100%; padding:9px; border:1px solid var(--accent); background:var(--accent);
+    color:#fff; border-radius:var(--radius); font-family:var(--mono); font-weight:600;
+    font-size:12.5px; letter-spacing:.03em; cursor:pointer; margin-top:4px;
+  }
+  #addCourseBtn:hover{background:#183a31;}
+  .empty-builder{color:var(--ink-soft); font-size:13px; padding:8px 2px 14px;}
+
+  /* ---- Results ---- */
+  #generateBtn{
+    padding:9px 18px; border:1px solid var(--accent); background:var(--accent); color:#fff;
+    border-radius:var(--radius); font-family:var(--mono); font-weight:600; font-size:12.5px;
+    letter-spacing:.03em; cursor:pointer;
+  }
+  #generateBtn:hover{background:#183a31;}
+  #generateBtn:disabled{background:#9BA79F; border-color:#9BA79F; cursor:not-allowed;}
+  .results-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:10px;}
+  .missing-warning{
+    background:var(--danger-soft); border:1px solid var(--danger); color:var(--danger);
+    border-radius:var(--radius); padding:10px 12px; font-size:13px; margin-bottom:14px;
+  }
+  .empty-state, .error-state{
+    border:1px solid var(--line); border-radius:var(--radius); padding:22px; text-align:left;
+    color:var(--ink-soft); background:#FAFBF9;
+  }
+  .error-state{border-color:var(--danger); background:var(--danger-soft); color:var(--ink);}
+  .error-state h3{margin:0 0 8px; font-family:var(--mono); color:var(--danger); font-size:15px;}
+  .conflict-item{
+    font-family:var(--mono); font-size:12.5px; background:#fff; border:1px solid var(--line);
+    border-radius:4px; padding:6px 9px; margin-bottom:6px;
+  }
+  .success-banner{
+    font-family:var(--mono); font-size:12.5px; color:var(--ink-soft); margin-bottom:12px;
+  }
+  .pager{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+  .pager button{
+    border:1px solid var(--line); background:#fff; border-radius:4px; padding:5px 10px;
+    cursor:pointer; font-family:var(--mono); font-size:12.5px;
+  }
+  .pager button:disabled{opacity:.35; cursor:not-allowed;}
+  .pager .counter{font-family:var(--mono); font-size:12.5px; color:var(--ink-soft);}
+
+  .timetable-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius); background:#fff;}
+  .timetable{display:flex; min-width:560px;}
+  .tt-hourcol{flex:0 0 52px; border-right:1px solid var(--line);}
+  .tt-hourcol .tt-corner{height:30px; border-bottom:1px solid var(--line);}
+  .tt-hourlabel{
+    font-family:var(--mono); font-size:10.5px; color:var(--ink-soft); text-align:right;
+    padding-right:6px; box-sizing:border-box; border-bottom:1px solid #EEF0EB; position:relative; top:-6px;
+  }
+  .tt-day{flex:1; min-width:0; border-right:1px solid var(--line); position:relative;}
+  .tt-day:last-child{border-right:none;}
+  .tt-day-head{
+    height:30px; display:flex; align-items:center; justify-content:center; font-family:var(--mono);
+    font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
+    border-bottom:1px solid var(--line); color:var(--ink-soft); background:#FAFBF9;
+  }
+  .tt-day-body{position:relative;}
+  .tt-gridline{position:absolute; left:0; right:0; border-top:1px solid #EEF0EB;}
+  .tt-block{
+    position:absolute; left:3px; right:3px; border-radius:4px; padding:4px 6px; overflow:hidden;
+    color:#fff; font-family:var(--mono); font-size:10.5px; line-height:1.25; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
+  }
+  .tt-block b{display:block; font-size:11px;}
+
+  .combo-list{margin-top:16px;}
+  .combo-list-head{
+    font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--ink-soft); margin-bottom:8px;
+  }
+  .combo-list-items{max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:var(--radius);}
+  .combo-list-item{
+    padding:7px 10px; font-family:var(--mono); font-size:12px; border-bottom:1px solid var(--line);
+    cursor:pointer; display:flex; gap:8px;
+  }
+  .combo-list-item:last-child{border-bottom:none;}
+  .combo-list-item:hover{background:var(--accent-soft);}
+  .combo-list-item.active{background:var(--accent); color:#fff;}
+  .combo-list-item .idx{color:var(--ink-soft); flex:0 0 auto;}
+  .combo-list-item.active .idx{color:#cfe0d8;}
+  .cap-note{font-size:12px; color:var(--ink-soft); margin-top:8px;}
+  .storage-note{font-size:11.5px; color:var(--ink-soft); margin-top:18px; text-align:center;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="eyebrow">Course Registration Planner</div>
+    <h1>Section Sched</h1>
+    <p>Add every course you're considering along with each section's meeting times. Section Sched works out every combination that doesn't overlap — or tells you exactly why none exist.</p>
+  </header>
+
+  <div class="layout">
+    <section class="panel" id="builder">
+      <h2>Courses</h2>
+      <div id="courseList"></div>
+      <button id="addCourseBtn">+ Add course</button>
+    </section>
+
+    <section class="panel" id="resultsPanel">
+      <div class="results-head">
+        <h2 style="margin:0;">Possible schedules</h2>
+        <button id="generateBtn">Generate schedules</button>
+      </div>
+      <div id="resultsBody"></div>
+    </section>
+  </div>
+
+  <div class="storage-note">Your courses are saved in this browser only — no account, no server. Clearing your browser data or switching devices will reset them.</div>
+</div>
+
+<script>
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const COURSE_COLORS = ['course-1','course-2','course-3','course-4','course-5','course-6','course-7','course-8'];
+let courses = [];
+let currentResults = [];
+let currentIndex = 0;
+let gridBounds = null; // {startMin, endMin, days:[...]}
+
+function uid(){ return 'id_' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+// ---------- persistence ----------
+// Uses localStorage: data lives only in the visitor's own browser, per device,
+// with no account and no server. That's what makes this safe to host as a
+// public static site — everyone gets their own isolated course list.
+const STORAGE_KEY = 'sectionSchedCourses';
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    courses = raw ? JSON.parse(raw) : [];
+  }catch(e){
+    courses = []; // storage blocked (e.g. private browsing) — app still works, just won't persist
+  }
+  if(!Array.isArray(courses)) courses = [];
+  // Repair any data saved before every block/section/course reliably had an id
+  // (older versions of this app could produce a block with no id, which silently
+  // broke edits to it). Backfilling here means people don't need to re-enter anything.
+  let repaired = false;
+  courses.forEach(c => {
+    if(!c.id){ c.id = uid(); repaired = true; }
+    (c.sections || []).forEach(s => {
+      if(!s.id){ s.id = uid(); repaired = true; }
+      (s.blocks || []).forEach(b => {
+        if(!b.id){ b.id = uid(); repaired = true; }
+      });
+    });
+  });
+  if(repaired) saveState();
+  if(courses.length === 0){
+    courses = [ makeCourse() ];
+  }
+  renderBuilder();
+}
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(courses)); }
+  catch(e){ /* storage unavailable — fail silently, nothing to do about it */ }
+}
+
+function makeCourse(){
+  return { id: uid(), name: 'New Course', sections: [ makeSection() ] };
+}
+function makeSection(){
+  return { id: uid(), label: 'Section 01', blocks: [ { id: uid(), day:'Mon', start:'08:30', end:'10:00' } ] };
+}
+
+// ---------- builder rendering ----------
+function renderBuilder(){
+  const list = document.getElementById('courseList');
+  if(courses.length === 0){
+    list.innerHTML = '<div class="empty-builder">No courses yet. Add one to start building sections.</div>';
+    return;
+  }
+  list.innerHTML = courses.map((course, ci) => courseCardHTML(course, ci)).join('');
+}
+
+function courseCardHTML(course, ci){
+  const colorVar = COURSE_COLORS[ci % COURSE_COLORS.length];
+  const sectionsHTML = course.sections.map(sec => sectionRowHTML(course.id, sec)).join('');
+  return `
+    <div class="course-card" data-course-id="${course.id}">
+      <div class="course-card-head">
+        <span class="course-color-dot" style="background:var(--${colorVar})"></span>
+        <input class="course-name" value="${escapeAttr(course.name)}" data-action="course-name" data-course="${course.id}" placeholder="Course name">
+        <button class="icon-btn" data-action="remove-course" data-course="${course.id}" title="Remove course">×</button>
+      </div>
+      <div class="sections">${sectionsHTML}</div>
+      <div class="course-card-foot">
+        <button class="small-btn" data-action="add-section" data-course="${course.id}">+ Add section</button>
+      </div>
+    </div>`;
+}
+
+function sectionRowHTML(courseId, sec){
+  const blocksHTML = sec.blocks.map(b => blockRowHTML(courseId, sec.id, b)).join('');
+  return `
+    <div class="section-row" data-section-id="${sec.id}">
+      <div class="section-row-head">
+        <input class="section-label" value="${escapeAttr(sec.label)}" data-action="section-label" data-course="${courseId}" data-section="${sec.id}" placeholder="Section label">
+        <button class="icon-btn" data-action="remove-section" data-course="${courseId}" data-section="${sec.id}" title="Remove section">×</button>
+      </div>
+      <div class="blocks">${blocksHTML}</div>
+      <div class="section-actions">
+        <button class="small-btn" data-action="add-block" data-course="${courseId}" data-section="${sec.id}">+ Meeting time</button>
+      </div>
+    </div>`;
+}
+
+function blockRowHTML(courseId, sectionId, block){
+  const dayOptions = DAYS.map(d => `<option value="${d}" ${d===block.day?'selected':''}>${d}</option>`).join('');
+  return `
+    <div class="block-row" data-block-id="${block.id}">
+      <select data-action="block-day" data-course="${courseId}" data-section="${sectionId}" data-block="${block.id}">${dayOptions}</select>
+      <input type="time" value="${block.start}" data-action="block-start" data-course="${courseId}" data-section="${sectionId}" data-block="${block.id}">
+      <input type="time" value="${block.end}" data-action="block-end" data-course="${courseId}" data-section="${sectionId}" data-block="${block.id}">
+      <button class="icon-btn" data-action="remove-block" data-course="${courseId}" data-section="${sectionId}" data-block="${block.id}" title="Remove time">×</button>
+    </div>`;
+}
+
+function escapeAttr(s){
+  return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
+// ---------- builder event wiring ----------
+document.getElementById('addCourseBtn').addEventListener('click', () => {
+  const c = makeCourse();
+  c.name = 'Course ' + (courses.length + 1);
+  courses.push(c);
+  renderBuilder(); saveState();
+});
+
+document.getElementById('courseList').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-action]');
+  if(!btn) return;
+  const action = btn.dataset.action;
+  const courseId = btn.dataset.course;
+  const sectionId = btn.dataset.section;
+  const blockId = btn.dataset.block;
+
+  if(action === 'remove-course'){
+    courses = courses.filter(c => c.id !== courseId);
+    renderBuilder(); saveState(); return;
+  }
+  const course = courses.find(c => c.id === courseId);
+  if(!course) return;
+
+  if(action === 'add-section'){
+    const n = course.sections.length + 1;
+    const sec = makeSection();
+    sec.label = 'Section ' + String(n).padStart(2,'0');
+    course.sections.push(sec);
+    renderBuilder(); saveState(); return;
+  }
+  if(action === 'remove-section'){
+    course.sections = course.sections.filter(s => s.id !== sectionId);
+    renderBuilder(); saveState(); return;
+  }
+  const section = course.sections.find(s => s.id === sectionId);
+  if(!section) return;
+
+  if(action === 'add-block'){
+    section.blocks.push({ id: uid(), day:'Mon', start:'08:30', end:'10:00' });
+    renderBuilder(); saveState(); return;
+  }
+  if(action === 'remove-block'){
+    section.blocks = section.blocks.filter(b => b.id !== blockId);
+    renderBuilder(); saveState(); return;
+  }
+});
+
+// input/change events (text fields, selects, time pickers) — update state without full re-render
+document.getElementById('courseList').addEventListener('input', (e) => {
+  const t = e.target;
+  const action = t.dataset.action;
+  if(!action) return;
+  const course = courses.find(c => c.id === t.dataset.course);
+  if(!course) return;
+
+  if(action === 'course-name'){ course.name = t.value; saveState(); return; }
+
+  const section = course.sections.find(s => s.id === t.dataset.section);
+  if(!section) return;
+
+  if(action === 'section-label'){ section.label = t.value; saveState(); return; }
+
+  const block = section.blocks.find(b => b.id === t.dataset.block);
+  if(!block) return;
+  if(action === 'block-start'){ block.start = t.value; saveState(); }
+  if(action === 'block-end'){ block.end = t.value; saveState(); }
+});
+
+document.getElementById('courseList').addEventListener('change', (e) => {
+  const t = e.target;
+  if(t.dataset.action === 'block-day'){
+    const course = courses.find(c => c.id === t.dataset.course);
+    const section = course && course.sections.find(s => s.id === t.dataset.section);
+    const block = section && section.blocks.find(b => b.id === t.dataset.block);
+    if(block){ block.day = t.value; saveState(); }
+  }
+});
+
+// ---------- scheduling engine ----------
+function toMin(t){ const [h,m] = t.split(':').map(Number); return h*60+m; }
+
+function blocksConflict(b1, b2){
+  if(b1.day !== b2.day) return false;
+  return toMin(b1.start) < toMin(b2.end) && toMin(b2.start) < toMin(b1.end);
+}
+function sectionsConflict(s1, s2){
+  for(const b1 of s1.blocks) for(const b2 of s2.blocks) if(blocksConflict(b1,b2)) return true;
+  return false;
+}
+function findSchedules(courseList, maxResults){
+  const results = [];
+  function backtrack(index, chosen){
+    if(results.length >= maxResults) return;
+    if(index === courseList.length){ results.push(chosen.slice()); return; }
+    const course = courseList[index];
+    for(const section of course.sections){
+      let conflict = false;
+      for(const c of chosen){ if(sectionsConflict(c.section, section)){ conflict = true; break; } }
+      if(!conflict){
+        chosen.push({ course, section });
+        backtrack(index+1, chosen);
+        chosen.pop();
+        if(results.length >= maxResults) return;
+      }
+    }
+  }
+  backtrack(0, []);
+  return results;
+}
+function findHardConflictPairs(courseList){
+  const pairs = [];
+  for(let i=0;i<courseList.length;i++){
+    for(let j=i+1;j<courseList.length;j++){
+      const a = courseList[i], b = courseList[j];
+      if(a.sections.length === 0 || b.sections.length === 0) continue;
+      let allConflict = true;
+      for(const sa of a.sections){
+        for(const sb of b.sections){
+          if(!sectionsConflict(sa, sb)){ allConflict = false; break; }
+        }
+        if(!allConflict) break;
+      }
+      if(allConflict) pairs.push([a.name, b.name]);
+    }
+  }
+  return pairs;
+}
+
+// ---------- results rendering ----------
+document.getElementById('generateBtn').addEventListener('click', generate);
+
+function generate(){
+  const body = document.getElementById('resultsBody');
+  const missing = courses.filter(c => c.sections.length === 0);
+  if(courses.length === 0){
+    body.innerHTML = '<div class="empty-state">Add at least one course to generate schedules.</div>';
+    currentResults = []; return;
+  }
+  if(missing.length > 0){
+    body.innerHTML = `<div class="missing-warning">These courses have no sections yet, so no schedule can include them: <b>${missing.map(c=>escapeAttr(c.name)).join(', ')}</b>. Add at least one section to each before generating.</div>`;
+    currentResults = []; return;
+  }
+
+  const MAX_RESULTS = 300;
+  const results = findSchedules(courses, MAX_RESULTS);
+  currentResults = results;
+  currentIndex = 0;
+
+  if(results.length === 0){
+    const pairs = findHardConflictPairs(courses);
+    let html = '<div class="error-state"><h3>No valid schedule exists</h3>';
+    if(pairs.length > 0){
+      html += '<p>These course pairs conflict across every combination of their sections — as long as these sections stand, no schedule can include both:</p>';
+      pairs.forEach(([a,b]) => { html += `<div class="conflict-item">${escapeAttr(a)} ⨯ ${escapeAttr(b)}</div>`; });
+      html += '<p style="margin-top:10px;">Add a non-overlapping section to one of these courses, or drop one of them.</p>';
+    } else {
+      html += '<p>No single pair of courses is fully incompatible, so the conflict comes from a combination of three or more courses together. Try loosening one section choice at a time to isolate it — start with the courses that have the fewest section options.</p>';
+    }
+    html += '</div>';
+    body.innerHTML = html;
+    return;
+  }
+
+  computeGridBounds();
+  renderResultsSuccess();
+}
+
+function computeGridBounds(){
+  let minStart = Infinity, maxEnd = -Infinity;
+  const daysUsed = new Set();
+  courses.forEach(c => c.sections.forEach(s => s.blocks.forEach(b => {
+    minStart = Math.min(minStart, toMin(b.start));
+    maxEnd = Math.max(maxEnd, toMin(b.end));
+    daysUsed.add(b.day);
+  })));
+  if(!isFinite(minStart)){ minStart = 8*60; maxEnd = 18*60; }
+  const startHour = Math.max(0, Math.floor(minStart/60) - 0);
+  const endHour = Math.min(24, Math.ceil(maxEnd/60));
+  const days = DAYS.filter(d => daysUsed.has(d));
+  gridBounds = { startMin: startHour*60, endMin: Math.max(endHour*60, startHour*60+60), days: days.length ? days : ['Mon','Tue','Wed','Thu','Fri'] };
+}
+
+function renderResultsSuccess(){
+  const body = document.getElementById('resultsBody');
+  let html = '';
+  html += `<div class="success-banner">${currentResults.length}${currentResults.length===300?'+':''} valid schedule${currentResults.length===1?'':'s'} found across ${courses.length} course${courses.length===1?'':'s'}.</div>`;
+  html += `<div class="pager">
+      <button id="prevBtn">‹ Prev</button>
+      <span class="counter">Schedule <span id="pagerCount"></span></span>
+      <button id="nextBtn">Next ›</button>
+    </div>`;
+  html += `<div id="ttHolder" class="timetable-wrap"></div>`;
+  html += `<div class="combo-list">
+      <div class="combo-list-head">All combinations (click to view)</div>
+      <div class="combo-list-items" id="comboListItems"></div>
+    </div>`;
+  if(currentResults.length === 300){
+    html += '<div class="cap-note">Showing the first 300 combinations. Add more sections or courses to see whether more exist beyond this cap.</div>';
+  }
+  body.innerHTML = html;
+
+  document.getElementById('prevBtn').addEventListener('click', () => { if(currentIndex>0){ currentIndex--; refreshScheduleView(); } });
+  document.getElementById('nextBtn').addEventListener('click', () => { if(currentIndex<currentResults.length-1){ currentIndex++; refreshScheduleView(); } });
+
+  const listEl = document.getElementById('comboListItems');
+  listEl.innerHTML = currentResults.map((combo, idx) => {
+    const summary = combo.map(c => `${c.course.name}: ${c.section.label}`).join('  •  ');
+    return `<div class="combo-list-item" data-idx="${idx}"><span class="idx">${idx+1}.</span><span>${escapeAttr(summary)}</span></div>`;
+  }).join('');
+  listEl.addEventListener('click', (e) => {
+    const item = e.target.closest('[data-idx]');
+    if(!item) return;
+    currentIndex = parseInt(item.dataset.idx, 10);
+    refreshScheduleView();
+  });
+
+  refreshScheduleView();
+}
+
+function refreshScheduleView(){
+  document.getElementById('pagerCount').textContent = `${currentIndex+1} of ${currentResults.length}`;
+  document.getElementById('prevBtn').disabled = currentIndex === 0;
+  document.getElementById('nextBtn').disabled = currentIndex === currentResults.length - 1;
+  document.getElementById('ttHolder').innerHTML = renderTimetableHTML(currentResults[currentIndex]);
+
+  const items = document.querySelectorAll('.combo-list-item');
+  items.forEach(it => it.classList.toggle('active', parseInt(it.dataset.idx,10) === currentIndex));
+  const activeItem = document.querySelector('.combo-list-item.active');
+  if(activeItem) activeItem.scrollIntoView({block:'nearest'});
+}
+
+function renderTimetableHTML(combo){
+  const { startMin, endMin, days } = gridBounds;
+  const hourHeight = 46;
+  const totalHours = (endMin - startMin) / 60;
+  const bodyHeight = totalHours * hourHeight;
+
+  let hourLabels = '';
+  for(let h = startMin/60; h <= endMin/60; h++){
+    hourLabels += `<div class="tt-hourlabel" style="height:${hourHeight}px;">${String(h).padStart(2,'0')}:00</div>`;
+  }
+
+  let dayCols = '';
+  days.forEach(day => {
+    let gridlines = '';
+    for(let i=1; i<totalHours; i++){
+      gridlines += `<div class="tt-gridline" style="top:${i*hourHeight}px;"></div>`;
+    }
+    let blocksHTML = '';
+    combo.forEach((chosen, ci) => {
+      const colorVar = COURSE_COLORS[ci % COURSE_COLORS.length];
+      chosen.section.blocks.forEach(b => {
+        if(b.day !== day) return;
+        const top = ((toMin(b.start) - startMin) / 60) * hourHeight;
+        const height = Math.max(20, ((toMin(b.end) - toMin(b.start)) / 60) * hourHeight);
+        blocksHTML += `<div class="tt-block" style="top:${top}px; height:${height}px; background:var(--${colorVar});">
+            <b>${escapeAttr(chosen.course.name)}</b>${escapeAttr(chosen.section.label)}<br>${b.start}–${b.end}
+          </div>`;
+      });
+    });
+    dayCols += `<div class="tt-day">
+        <div class="tt-day-head">${day}</div>
+        <div class="tt-day-body" style="height:${bodyHeight}px;">${gridlines}${blocksHTML}</div>
+      </div>`;
+  });
+
+  return `<div class="timetable">
+      <div class="tt-hourcol">
+        <div class="tt-corner"></div>
+        ${hourLabels}
+      </div>
+      ${dayCols}
+    </div>`;
+}
+
+loadState();
+</script>
+</body>
+</html>
